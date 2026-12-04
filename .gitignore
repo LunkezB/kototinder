@@ -46,3 +46,8 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Локальный конфиг с настоящим API-ключом (создаётся из config.example.json).
+# Приложение не читает этот файл в рантайме; он нужен только для
+# `flutter build/run --dart-define-from-file=config.json`.
+config.json
