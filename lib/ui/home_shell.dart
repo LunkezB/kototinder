@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../state/app_controller.dart';
+import 'cat_card_screen.dart';
 
 /// Каркас приложения: нижняя навигация между экраном кота и каталогом пород.
 class HomeShell extends StatefulWidget {
@@ -30,7 +31,10 @@ class _HomeShellState extends State<HomeShell> {
     return Scaffold(
       body: IndexedStack(
         index: _index,
-        children: const [_CatPlaceholder(), _BreedsPlaceholder()],
+        children: [
+          CatCardScreen(controller: widget.controller),
+          const _BreedsPlaceholder(),
+        ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
@@ -47,18 +51,6 @@ class _HomeShellState extends State<HomeShell> {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Временная заглушка экрана кототиндера (реализуется в подэтапе 4.2).
-class _CatPlaceholder extends StatelessWidget {
-  const _CatPlaceholder();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Center(
-      child: Text('Экран кота — заглушка (реализуется в 4.2)'),
     );
   }
 }
