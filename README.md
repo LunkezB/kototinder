@@ -93,7 +93,7 @@ Release APK пока не опубликован, поэтому прямой с
 - Фактическая release-сборка 2026-12-05: 46 882 716 B (44.71 MB); наличие `android.permission.INTERNET` в собранном APK подтверждено (`aapt` и `aapt2`).
 - Итоговый APK будет пересобран из финального коммита; ссылка появится здесь после публикации.
 
-<!-- TODO: добавить ссылку на опубликованный APK. -->
+[app-release.apk](https://github.com/LunkezB/kototinder/releases/latest/download/app-release.apk)
 
 ## 6. Запуск и проверки
 
