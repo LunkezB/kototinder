@@ -1,7 +1,7 @@
 # Спецификация «Кототиндер» (ДЗ-1)
 
 - **Траектория:** с агентом (SDD).
-- **Статус:** согласована до начала реализации.
+- **Статус:** согласована до начала реализации; 2026-12-05 (HEAD `90e013a`) §2 синхронизирован с кодом — границы, решения и AC не менялись.
 - **Источник требований:** task.txt (преподаватель).
 
 ## 1. Границы
@@ -31,8 +31,8 @@
 ### Состояние — `AppController`
 `DeckStatus { initial, loading, ready, error }`.
 
-- Колода: `_deckStatus`, `_currentCat` (последний успешный; **не стирается** при ошибке), `_catError` (отдельно от данных), `_likeCount`, `_deckSeq` (токен от устаревших ответов).
-- Каталог: `_breeds`, `_loadingBreeds`, `_breedsLoaded`, `_breedsError`, `_breedsSeq`.
+- Колода: `_deckStatus`, `_currentCat` (последний успешный; **не стирается** при ошибке), `_catError` (отдельно от данных), `_likeCount`, `_disposed` (флаг уничтожения контроллера).
+- Каталог: `_breeds`, `_breedsLoading`, `_breedsLoaded`, `_breedsError`.
 
 Инварианты:
 1. `like()`/`dislike()` разрешены только при `ready` (блок на initial/loading/error).
@@ -40,21 +40,34 @@
 3. `_beginTransition()`: `_deckStatus = loading` **до** `notifyListeners()`.
 4. Ошибка загрузки → `_catError` + статус `error`; `_currentCat` не трогаем.
 5. `retryCat()` = только сеть (без инкремента счётчика).
-6. `loadBreeds()` защищён `_loadingBreeds || _breedsLoaded`, свой токен; вызывается лениво.
+6. `loadBreeds()` защищён `_breedsLoading || _breedsLoaded` (идемпотентен), вызывается лениво при первом открытии вкладки; `retryBreeds()` — повторный `loadBreeds()` после `_breedsError`.
 7. Рендер области карточки — по `_deckStatus`, не по `currentCat != null` (loading → спиннер, error → retry, ready → карточка).
+8. `_disposed`: все асинхронные ветки (`_fetchNextCat`, `loadBreeds`, `init`) проверяют флаг перед мутацией состояния и `notifyListeners()`; `dispose()` выставляет флаг — «notify after dispose» невозможен.
+9. `init()` стартует только из `initial` (повторный вызов — no-op); `retryCat()` — только из `error`.
+
+Токенов поколений (`_deckSeq`/`_breedsSeq`) нет: переход разрешён только из `ready`, retry — только из `error`, старт — только из `initial`, поэтому устаревший ответ не может применить переход повторно; гонки закрывают статус-гарды (п. 1, 9) и `_disposed` (п. 8).
 
 ### Свайп
 `Dismissible(key: ValueKey(cat.id), direction: DismissDirection.horizontal)`, действие в `onDismissed` (после завершения анимации): `startToEnd` → like, `endToStart` → dislike. Кнопки вызывают те же методы. Запасной вариант при проблемах — `GestureDetector` + `AnimationController`.
 
 ### Навигация
-`HomeShell` (TabBar «Кот»/«Породы», `IndexedStack`) → `CatDetailsScreen(cat)`, `BreedDetailsScreen(breed)` через `MaterialPageRoute`. Контроллер живёт над `Navigator`, поэтому Back не меняет кота и не сбрасывает счётчик.
+`HomeShell` (Material 3 `NavigationBar` «Кот»/«Породы», `IndexedStack`) → `CatDetailsScreen(cat)`, `BreedDetailsScreen(breed)` через `MaterialPageRoute`. `TabBar`/`TabController` не используются: на иконке вкладки — `Semantics(identifier: 'breeds_tab')`, `loadBreeds()` вызывается при первом переключении на вкладку, `IndexedStack` сохраняет состояние обеих вкладок. Контроллер живёт над `Navigator`, поэтому Back не меняет кота и не сбрасывает счётчик.
 
 ### Ошибки
-Ошибка → понятное сообщение + `retry_button` (без текста исключения): нет сети, таймаут, HTTP 401/403/429/5xx, некорректный JSON, пустой массив, отсутствует `url` кота.
+Ошибка → понятное сообщение + `retry_button` (без текста исключения). Общий виджет `ErrorView` (иконка, сообщение, кнопка «Повторить» с `Semantics(identifier: 'retry_button')`) используется и для колоды, и для каталога пород. Тексты формируются в `CatApiClient`/`_friendlyMessage`: `Нет соединения с сервером`, `Ошибка соединения с сервером`, `Сервер долго не отвечает (таймаут)`, 401 `Ошибка авторизации: ключ неверный`, 403 `Ключ API неверный или отсутствует`, 429 `Слишком много запросов, повторите позже`, `Сервер вернул ошибку (N)`, `Некорректный JSON в ответе`, `Неверная структура ответа: ожидался список`/`элемент не объект`, `Пустой ответ: коты не найдены`, `Cat: отсутствует или пуст "id"/"url"`; любое другое исключение → `Не удалось загрузить данные. Повторите попытку.`
 Данные (не ошибка): кот без породы → «Без породы»; отсутствуют поля породы → «—»; картинка не загрузилась → `errorBuilder`-плейсхолдер. Кнопки во всех случаях работают.
+
+### Каталог пород (UI-состояния)
+`BreedsScreen` рендерит по порядку: `breedsLoading` → спиннер; `breedsError` → `ErrorView` с `retryBreeds`; `breeds.isEmpty` → «Пород не найдено»; иначе `ListView.separated` (название `?? '—'`, тап → `BreedDetailsScreen`). Загрузка стартует при первом переключении на вкладку; повторное открытие вкладки и возврат из деталей ничего не перезагружают (`_breedsLoaded` + `IndexedStack`).
 
 ### Согласованность
 Один экземпляр `Cat` (id + url + breeds) — единый источник для карточки, названия породы и деталей. Счётчик меняется только в `like()`, синхронно, под guard'ом. Одно действие = один переход + максимум один лайк.
+
+### Конфигурация и сборка
+`AppConfig` читает значения только из `String.fromEnvironment`; передаются `--dart-define=CAT_API_KEY=…` либо файлом `--dart-define-from-file=config.json`. Образец с плейсхолдером — `config.example.json` (`PASTE_YOUR_KEY_HERE`); реальный `config.json` в `.gitignore`, ключа в репозитории нет. В рантайме файлы конфигурации не читаются.
+
+### Артефакты платформ
+Android: в `android/app/src/main/AndroidManifest.xml` объявлено `<uses-permission android:name="android.permission.INTERNET"/>` — release собирается из `main`-манифеста, копии в debug/profile на него не влияют. Иконка — `flutter_launcher_icons`: legacy `mipmap-*` 48–192 px и `windows/runner/resources/app_icon.ico` 256×256; adaptive-иконки не настраивались.
 
 ## 3. Критерии приёмки
 
@@ -82,4 +95,8 @@
 | 04.12.2026 | Счётчик оптимистичный; `retryCat()` без инкремента | одно действие = один лайк |
 | 04.12.2026 | `Dismissible` с действием в `onDismissed` | анимация завершается до смены состояния |
 | 04.12.2026 | Ручной `fromJson` | без build_runner, меньше движущихся частей |
+| 05.12.2026 | Material 3 `NavigationBar` вместо `TabBar` | нижняя навигация без `TabController` и `DefaultTabController`; меньше состояния на экране |
+| 05.12.2026 | Токены поколений (`_deckSeq`/`_breedsSeq`) не вводились | переходы разрешены только из `ready`/`error`/`initial`, устаревший ответ отсекается статус-гардами и `_disposed` |
+| 05.12.2026 | `uses-permission INTERNET` в `main`-манифесте | без него release-сборка не имеет доступа к сети (debug-манифест на release не влияет) |
+| 05.12.2026 | Конфигурация через `--dart-define`/`--dart-define-from-file` + `config.example.json` | ключ передаётся только на сборке и не попадает в Git |
 
