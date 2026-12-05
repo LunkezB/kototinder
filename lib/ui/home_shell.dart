@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../state/app_controller.dart';
+import 'breeds_screen.dart';
 import 'cat_card_screen.dart';
 
 /// Каркас приложения: нижняя навигация между экраном кота и каталогом пород.
@@ -33,7 +34,7 @@ class _HomeShellState extends State<HomeShell> {
         index: _index,
         children: [
           CatCardScreen(controller: widget.controller),
-          const _BreedsPlaceholder(),
+          BreedsScreen(controller: widget.controller),
         ],
       ),
       bottomNavigationBar: NavigationBar(
@@ -51,18 +52,6 @@ class _HomeShellState extends State<HomeShell> {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Временная заглушка каталога пород (реализуется в подэтапе 4.3).
-class _BreedsPlaceholder extends StatelessWidget {
-  const _BreedsPlaceholder();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Center(
-      child: Text('Каталог пород — заглушка (реализуется в 4.3)'),
     );
   }
 }
