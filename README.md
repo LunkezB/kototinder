@@ -87,13 +87,12 @@
 
 ## 5. APK
 
-Release APK пока не опубликован, поэтому прямой ссылки нет.
+[app-release.apk](https://github.com/LunkezB/kototinder/releases/latest/download/app-release.apk)
+
+APK доступен в последнем GitHub Release; скачать его можно по ссылке выше. До создания Release ссылка может временно возвращать 404.
 
 - Сборка выполняется командой из раздела 6; готовый файл — `build/app/outputs/flutter-apk/app-release.apk`.
 - Фактическая release-сборка 2026-12-05: 46 882 716 B (44.71 MB); наличие `android.permission.INTERNET` в собранном APK подтверждено (`aapt` и `aapt2`).
-- Итоговый APK будет пересобран из финального коммита; ссылка появится здесь после публикации.
-
-[app-release.apk](https://github.com/LunkezB/kototinder/releases/latest/download/app-release.apk)
 
 ## 6. Запуск и проверки
 
